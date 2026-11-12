@@ -21,10 +21,17 @@ const App = () => {
     }
   };
 
-  const addTask = async () => {
+  const addTask = async (event) => {
+    event.preventDefault();
+    const text = newTask.trim();
+
+    if (!text) {
+      return;
+    }
+
     try {
-      const result = await axios.post('/tasks', { id: Date.now(), text: newTask, status: 'incomplete' });
-      setTasks([...tasks, result.data]);
+      const result = await axios.post('/tasks', { id: Date.now(), text, status: 'incomplete' });
+      setTasks((currentTasks) => [...currentTasks, result.data]);
       setNewTask('');
     } catch (error) {
       console.error('Error adding task:', error);
@@ -52,7 +59,7 @@ const App = () => {
   return (
     <div className="container mt-5">
       <h1 className="text-center mb-4">To-Do List</h1>
-      <div className="input-group mb-3">
+      <form className="input-group mb-3" onSubmit={addTask}>
         <input
           type="text"
           className="form-control"
@@ -60,8 +67,10 @@ const App = () => {
           onChange={(e) => setNewTask(e.target.value)}
           placeholder="Add new task"
         />
-        <button className="btn btn-primary" onClick={addTask}>Add Task</button>
-      </div>
+        <button className="btn btn-primary" type="submit" disabled={!newTask.trim()}>
+          Add Task
+        </button>
+      </form>
       <div className="btn-group mb-4">
         <button className="btn btn-secondary" onClick={() => setFilter('all')}>All</button>
         <button className="btn btn-secondary" onClick={() => setFilter('complete')}>Completed</button>
