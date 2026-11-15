@@ -7,7 +7,9 @@ print("Starting Flask application...")
 
 app = Flask(__name__)
 CORS(app)
-DATA_FILE = 'tasks.json'
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_FILE = os.path.join(BASE_DIR, 'tasks.json')
 
 def load_tasks():
     if not os.path.exists(DATA_FILE):
@@ -24,11 +26,17 @@ def load_tasks():
         raise
 
 def save_tasks(tasks):
+    temporary_file = f"{DATA_FILE}.tmp"
     try:
-        with open(DATA_FILE, 'w') as f:
+        with open(temporary_file, 'w') as f:
             json.dump(tasks, f)
-    except PermissionError as e:
-        app.logger.error(f"PermissionError: {e}")
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temporary_file, DATA_FILE)
+    except OSError as e:
+        app.logger.error(f"Could not save tasks: {e}")
+        if os.path.exists(temporary_file):
+            os.remove(temporary_file)
         raise
 
 @app.route('/tasks', methods=['GET'])
