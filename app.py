@@ -54,12 +54,34 @@ def get_tasks():
 @app.route('/tasks', methods=['POST'])
 def add_task():
     try:
+        new_task = request.get_json(silent=True)
+        if not isinstance(new_task, dict):
+            return jsonify({'error': 'Request body must be a JSON object'}), 400
+
+        task_id = new_task.get('id')
+        text = new_task.get('text')
+        status = new_task.get('status')
+        if (
+            type(task_id) is not int
+            or not isinstance(text, str)
+            or not text.strip()
+            or status not in {'complete', 'incomplete'}
+        ):
+            return jsonify({'error': 'Invalid task data'}), 400
+
         tasks = load_tasks()
-        new_task = request.json
-        tasks.append(new_task)
+        if any(task.get('id') == task_id for task in tasks):
+            return jsonify({'error': 'Task ID already exists'}), 409
+
+        validated_task = {
+            'id': task_id,
+            'text': text.strip(),
+            'status': status,
+        }
+        tasks.append(validated_task)
         save_tasks(tasks)
-        return jsonify(new_task), 201
-    except PermissionError as e:
+        return jsonify(validated_task), 201
+    except PermissionError:
         return jsonify({'error': 'Permission denied'}), 500
     except Exception as e:
         app.logger.error(f"Error adding task: {e}")
