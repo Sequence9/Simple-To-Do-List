@@ -90,13 +90,37 @@ def add_task():
 @app.route('/tasks/<int:task_id>', methods=['PUT'])
 def update_task(task_id):
     try:
+        updates = request.get_json(silent=True)
+        if not isinstance(updates, dict):
+            return jsonify({'error': 'Request body must be a JSON object'}), 400
+
+        if set(updates) - {'id', 'text', 'status'}:
+            return jsonify({'error': 'Unsupported task fields'}), 400
+        if 'id' in updates and (
+            type(updates['id']) is not int or updates['id'] != task_id
+        ):
+            return jsonify({'error': 'Task ID cannot be changed'}), 400
+
+        validated_updates = {}
+        if 'text' in updates:
+            if not isinstance(updates['text'], str) or not updates['text'].strip():
+                return jsonify({'error': 'Task text cannot be empty'}), 400
+            validated_updates['text'] = updates['text'].strip()
+        if 'status' in updates:
+            if updates['status'] not in {'complete', 'incomplete'}:
+                return jsonify({'error': 'Invalid task status'}), 400
+            validated_updates['status'] = updates['status']
+        if not validated_updates:
+            return jsonify({'error': 'No task changes provided'}), 400
+
         tasks = load_tasks()
         task = next((task for task in tasks if task['id'] == task_id), None)
-        if task:
-            task.update(request.json)
-            save_tasks(tasks)
-            return jsonify(task)
-        return jsonify({'error': 'Task not found'}), 404
+        if not task:
+            return jsonify({'error': 'Task not found'}), 404
+
+        task.update(validated_updates)
+        save_tasks(tasks)
+        return jsonify(task)
     except Exception as e:
         app.logger.error(f"Error updating task: {e}")
         return jsonify({'error': 'Internal Server Error'}), 500
