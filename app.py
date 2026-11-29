@@ -65,7 +65,7 @@ def add_task():
             type(task_id) is not int
             or not isinstance(text, str)
             or not text.strip()
-            or status not in {'complete', 'incomplete'}
+            or status not in ('complete', 'incomplete')
         ):
             return jsonify({'error': 'Invalid task data'}), 400
 
@@ -107,7 +107,7 @@ def update_task(task_id):
                 return jsonify({'error': 'Task text cannot be empty'}), 400
             validated_updates['text'] = updates['text'].strip()
         if 'status' in updates:
-            if updates['status'] not in {'complete', 'incomplete'}:
+            if updates['status'] not in ('complete', 'incomplete'):
                 return jsonify({'error': 'Invalid task status'}), 400
             validated_updates['status'] = updates['status']
         if not validated_updates:
